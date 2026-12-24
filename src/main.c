@@ -1,7 +1,6 @@
 #include "../include/main.h"
 #include "../include/http.h"
 #include "../include/tcp.h"
-#include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 int main(void) {
@@ -30,9 +29,7 @@ int main(void) {
     exit(EXIT_FAILURE);
   }
 
-  printf("METHOD: %s\n", req.method);
-  printf("PATH: %s\n", req.path);
-  printf("PROTOCAL: %s\n", req.protocal);
+  free_http_headers(&req);
 
   close(client_fd);
   close(server.socket_fd);
