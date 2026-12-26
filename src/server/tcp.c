@@ -1,5 +1,7 @@
-#include "../include/tcp.h"
-#include "../include/main.h"
+#include "../../include/server/tcp.h"
+#include "../../include/utils/log.h"
+
+#include <asm-generic/socket.h>
 #include <netinet/in.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -17,6 +19,12 @@ server_status_e bind_tcp_port(tcp_server *server, int port) {
   server->addr.sin_family = AF_INET;
   server->addr.sin_addr.s_addr = htonl(INADDR_ANY);
   server->addr.sin_port = htons(port);
+
+  int reuse = 1;
+  if (setsockopt(server->socket_fd, SOL_SOCKET, SO_REUSEADDR, &reuse,
+                 sizeof(reuse)) < 0) {
+    debug_log("Could not set SO_REUSEADDR");
+  }
 
   if (bind(server->socket_fd, (const struct sockaddr *)&server->addr,
            sizeof(server->addr)) < 0) {

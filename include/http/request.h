@@ -1,0 +1,10 @@
+#ifndef HTTP_REQUEST_H
+#define HTTP_REQUEST_H
+
+#include "types.h"
+
+int parse_http_headers(const char *rawrequest, http_request *request);
+int read_http_request(int socket_fd, http_request *request);
+void free_http_headers(http_request *req);
+
+#endif // !HTTP_REQUEST_H

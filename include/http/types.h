@@ -1,12 +1,8 @@
-#ifndef HTTP_H
-#define HTTP_H
+#ifndef HTTP_TYPES_H
+#define HTTP_TYPES_H
 
+#include "../config/config.h"
 #include <stddef.h>
-#define HTTP_METHOD_MAX_LEN 8
-#define HTTP_PATH_MAX_LEN 2048
-#define HTTP_PROTOCOL_MAX_LEN 16
-#define HTTP_HEADER_KEY_MAX 256
-#define HTTP_HEADER_VALUE_MAX 1024
 
 typedef enum {
   // 2xx - Success
@@ -37,7 +33,6 @@ typedef enum {
   HTTP_STATUS_BAD_GATEWAY = 502,
   HTTP_STATUS_SERVICE_UNAVAILABLE = 503,
   HTTP_STATUS_GATEWAY_TIMEOUT = 504
-
 } http_status_e;
 
 typedef struct {
@@ -63,16 +58,4 @@ typedef struct {
   size_t body_length;
 } http_response;
 
-// req
-int parse_http_headers(const char *rawrequest, http_request *request);
-int read_http_request(int socket_fd, http_request *request);
-void free_http_headers(http_request *req);
-
-// res
-void init_http_response(http_response *response);
-int add_http_header(http_response *response, const char *key, const char *value);
-void free_http_response(http_response *response);
-char *construct_http_response(const http_response *response, size_t *response_len);
-void send_http_response(int client_fd, const http_response *response);
-
-#endif // !HTTP_H
+#endif // !HTTP_TYPES_H

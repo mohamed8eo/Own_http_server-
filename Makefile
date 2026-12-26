@@ -1,44 +1,57 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -Iinclude -g
+CFLAGS = -Wall -Wextra -Iinclude -g -MMD -MP
 
 SRC_DIR = src
-OBJ_DIR = obj
+OBJ_DIR = build/obj
 INCLUDE_DIR = include
 BIN_DIR = bin
 TEST_DIR = tests
+TEST_BIN_DIR = build/test
 
 TARGET = $(BIN_DIR)/myhttpd
-TEST_PARSE_HEADERS = $(BIN_DIR)/test_parse_http_headers
-TEST_HTTP_RESPONSE = $(BIN_DIR)/test_http_response
 
-SRC_FILES = $(wildcard $(SRC_DIR)/*.c)
+SRC_FILES = $(shell find $(SRC_DIR) -name '*.c' | sort)
 OBJ_FILES = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRC_FILES))
+DEPS = $(OBJ_FILES:.o=.d)
+
+# Any tests/*/test_*.c added in the future is built and run automatically.
+TEST_SRCS = $(shell find $(TEST_DIR) -name 'test_*.c' | sort)
+TEST_BINS = $(patsubst $(TEST_DIR)/%.c, $(TEST_BIN_DIR)/%, $(TEST_SRCS))
+TEST_LIB_OBJS = $(filter-out $(OBJ_DIR)/main.o,$(OBJ_FILES))
 
 all: $(TARGET)
+
+build: all $(TEST_BINS)
 
 $(TARGET): $(OBJ_FILES) | $(BIN_DIR)
 	$(CC) $(CFLAGS) -o $@ $^
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(OBJ_DIR):
-	mkdir -p $(OBJ_DIR)
+$(TEST_BINS): $(TEST_BIN_DIR)/%: $(TEST_DIR)/%.c $(TEST_LIB_OBJS) | $(TEST_BIN_DIR)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -o $@ $^
 
 $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
-$(TEST_PARSE_HEADERS): $(TEST_DIR)/test_parse_http_headers.c $(OBJ_DIR)/http.o | $(BIN_DIR)
-	$(CC) $(CFLAGS) -o $@ $^
+$(OBJ_DIR):
+	mkdir -p $(OBJ_DIR)
 
-$(TEST_HTTP_RESPONSE): $(TEST_DIR)/test_http_response.c $(OBJ_DIR)/http.o | $(BIN_DIR)
-	$(CC) $(CFLAGS) -o $@ $^
+$(TEST_BIN_DIR):
+	mkdir -p $(TEST_BIN_DIR)
 
-test: $(TEST_PARSE_HEADERS) $(TEST_HTTP_RESPONSE)
-	./$(TEST_PARSE_HEADERS)
-	./$(TEST_HTTP_RESPONSE)
+test: $(TEST_BINS)
+	@set -e; for t in $(TEST_BINS); do ./$$t; done
 
-.PHONY: all clean test
+run: $(TARGET)
+	./$(TARGET)
+
+-include $(DEPS)
+
+.PHONY: all build clean test run
 
 clean:
-	rm -rf $(OBJ_DIR) $(BIN_DIR)
+	rm -rf $(OBJ_DIR) $(TEST_BIN_DIR) $(BIN_DIR)
