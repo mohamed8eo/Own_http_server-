@@ -47,12 +47,12 @@ static void print_raw_request(const char *raw) {
 
 static void print_parsed_headers(const http_request *request) {
   printf("Headers after parsing (header_count = %zu):\n", request->header_count);
-  if (request->header_count == 0 || request->header == NULL) {
+  if (request->header_count == 0 || request->headers == NULL) {
     printf("  (none)\n");
     return;
   }
   for (size_t i = 0; i < request->header_count; ++i) {
-    const http_header_t *h = &request->header[i];
+    const http_header_t *h = &request->headers[i];
     printf("  [%zu] key=\"", i);
     print_escaped(h->key);
     printf("\" (%zu bytes), value=\"", strlen(h->key));
@@ -76,7 +76,7 @@ static void check_case(const char *name, const char *raw, int expected_result,
   assert(result == expected_result);
   if (expected_result == 0 && expected_keys == NULL) {
     assert(request.header_count == 0);
-    assert(request.header == NULL);
+    assert(request.headers == NULL);
   }
   if (expected_keys != NULL) {
     size_t count = 0;
@@ -84,12 +84,12 @@ static void check_case(const char *name, const char *raw, int expected_result,
       count++;
     assert(request.header_count == count);
     for (size_t i = 0; i < count; ++i) {
-      assert(strcmp(request.header[i].key, expected_keys[i]) == 0);
-      assert(strcmp(request.header[i].value, expected_values[i]) == 0);
+      assert(strcmp(request.headers[i].key, expected_keys[i]) == 0);
+      assert(strcmp(request.headers[i].value, expected_values[i]) == 0);
     }
   }
 
-  free(request.header);
+  free_http_headers(&request);
   printf("PASS: %s\n", name);
 }
 
@@ -158,10 +158,14 @@ static void test_key_too_long(void) {
 static void test_value_too_long(void) {
   const char *prefix = "GET / HTTP/1.1\r\nX-Long: ";
   size_t prefix_len = strlen(prefix);
-  char raw[1024];
+  /* value length = HTTP_HEADER_VALUE_MAX (1024) should fail because
+     the parser rejects >= HTTP_HEADER_VALUE_MAX to leave room for '\0'. */
+  size_t value_len = HTTP_HEADER_VALUE_MAX;
+  char raw[1600];
   memcpy(raw, prefix, prefix_len);
-  memset(raw + prefix_len, 'v', 512);
-  memcpy(raw + prefix_len + 512, "\r\n\r\n", 5);
+  memset(raw + prefix_len, 'v', value_len);
+  memcpy(raw + prefix_len + value_len, "\r\n\r\n", 5);
+  raw[prefix_len + value_len + 4] = '\0';
 
   check_case("value too long", raw, -1, NULL, NULL);
 }

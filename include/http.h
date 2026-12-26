@@ -70,5 +70,9 @@ void free_http_headers(http_request *req);
 
 // res
 void init_http_response(http_response *response);
+int add_http_header(http_response *response, const char *key, const char *value);
+void free_http_response(http_response *response);
+char *construct_http_response(const http_response *response, size_t *response_len);
+void send_http_response(int client_fd, const http_response *response);
 
 #endif // !HTTP_H
