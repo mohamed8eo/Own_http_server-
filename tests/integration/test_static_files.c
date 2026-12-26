@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include <assert.h>
 #include <netinet/in.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -162,7 +163,9 @@ static void test_get_request_serves_file(void) {
 
   if (pid == 0) {
     freopen("/dev/null", "w", stdout);
-    run_server();
+    server_config config;
+    config_init(&config);
+    run_server(&config);
     _exit(EXIT_SUCCESS);
   }
 
@@ -197,9 +200,10 @@ static void test_get_request_serves_file(void) {
   assert(n == 0);
   close(fd);
 
+  /* run_server() serves indefinitely; stop the child once the response is read. */
+  kill(pid, SIGTERM);
   int status = 0;
   assert(waitpid(pid, &status, 0) == pid);
-  assert(WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS);
 
   const char *headers_end = strstr(raw, "\r\n\r\n");
   assert(headers_end != NULL);

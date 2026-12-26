@@ -11,20 +11,31 @@
 #include <stdlib.h>
 #include <sys/poll.h>
 #include <unistd.h>
-#define MAX_CLIENTS 100
 
-void run_server(void) {
+void run_server(const server_config *config) {
+  if (!config || config->max_connections == 0)
+    return;
+
   tcp_server server = {0};
 
-  server_status_e status = bind_tcp_port(&server, SERVER_PORT);
+  server_status_e status =
+      bind_tcp_port(&server, config->host, config->port);
   if (status != SERVER_OK) {
     debug_log("Server initialization failed");
     exit(EXIT_FAILURE);
   }
 
-  debug_log("Server listening on port 8485");
+  printf("[Debug] Server listening on %s:%d (web root: %s)\n", config->host,
+         config->port, config->www_root);
 
-  struct pollfd fds[MAX_CLIENTS + 1] = {0};
+  size_t capacity = config->max_connections + 1;
+  struct pollfd *fds = calloc(capacity, sizeof(*fds));
+  if (!fds) {
+    debug_log("Failed to allocate poll array");
+    close(server.socket_fd);
+    exit(EXIT_FAILURE);
+  }
+
   nfds_t nfds = 1;
 
   fds[0].fd = server.socket_fd;
@@ -43,7 +54,9 @@ void run_server(void) {
     if (fds[0].events & POLLIN) {
       int client_fd = accept_client(server.socket_fd);
 
-      if (nfds < MAX_CLIENTS + 1) {
+      if (client_fd == -1) {
+        debug_log("Accept failed");
+      } else if (nfds < capacity) {
         fds[nfds].fd = client_fd;
         fds[nfds].events = POLLIN;
         nfds++;
@@ -64,7 +77,7 @@ void run_server(void) {
           http_request req = {0};
           http_response res = {0};
 
-          if (read_http_request(client_fd, &req) == 0) {
+          if (read_http_request(client_fd, &req, config) == 0) {
             printf("[Debug] Request: %s %s %s\n", req.method, req.path,
                    req.protocal);
 
@@ -98,5 +111,6 @@ void run_server(void) {
     close(fds[i].fd);
   }
 
+  free(fds);
   close(server.socket_fd);
 }

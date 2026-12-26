@@ -50,25 +50,41 @@ int parse_http_headers(const char *rawrequest, http_request *req) {
   return 0;
 }
 
-int read_http_request(int socket_fd, http_request *req) {
-  char buff[HTTP_REQUEST_BUFFER_SIZE] = {0};
-
-  ssize_t bytes_read = read(socket_fd, &buff, sizeof(buff) - 1);
-
-  if (bytes_read <= 0)
+int read_http_request(int socket_fd, http_request *req,
+                      const server_config *config) {
+  if (!req || !config || config->max_request_size == 0)
     return -1;
 
-  buff[bytes_read] = '\0';
-
-  if (sscanf(buff, "%7s %2047s %15s", req->method, req->path, req->protocal) !=
-      3)
+  char *buff = calloc(config->max_request_size, 1);
+  if (!buff)
     return -1;
 
-  if (parse_http_headers(buff, req) == -1) {
+  ssize_t bytes_read = read(socket_fd, buff, config->max_request_size - 1);
+  if (bytes_read <= 0) {
+    free(buff);
     return -1;
   }
 
-  return 0;
+  buff[bytes_read] = '\0';
+
+  int result = -1;
+  if (sscanf(buff, "%7s %2047s %15s", req->method, req->path, req->protocal) !=
+      3)
+    goto done;
+
+  const char *headers_end = strstr(buff, "\r\n\r\n");
+  if (!headers_end ||
+      (size_t)(headers_end - buff) + 4 > config->max_header_size)
+    goto done;
+
+  if (parse_http_headers(buff, req) == -1)
+    goto done;
+
+  result = 0;
+
+done:
+  free(buff);
+  return result;
 }
 
 void free_http_headers(http_request *req) {

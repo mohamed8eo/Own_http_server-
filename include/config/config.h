@@ -2,6 +2,7 @@
 #define CONFIG_H
 
 /* Server settings */
+#include <stdlib.h>
 #define SERVER_PORT 8485
 
 /* HTTP protocol limits */
@@ -20,5 +21,28 @@
 #define HTTP_REQUEST_BUFFER_SIZE 8192
 #define HTTP_RESPONSE_BUFFER_SIZE 1024
 #define HTTP_RESPONSE_BODY_CHUNK_SIZE 4096
+
+/* Configuration defaults */
+#define SERVER_HOST "0.0.0.0"
+#define SERVER_MAX_CONNECTIONS 100
+#define SERVER_MAX_REQUEST_SIZE HTTP_REQUEST_BUFFER_SIZE
+#define SERVER_MAX_HEADER_SIZE (HTTP_HEADER_KEY_MAX + HTTP_HEADER_VALUE_MAX)
+
+typedef struct {
+  int port;
+  const char *host;
+  const char *www_root;
+
+  size_t max_connections;
+  size_t max_request_size;
+  size_t max_header_size;
+
+} server_config;
+
+/* Returns a server_config populated with the default settings. */
+server_config config_default(void);
+
+/* Initializes config with the default settings. Does nothing if config is NULL. */
+void config_init(server_config *config);
 
 #endif // !CONFIG_H

@@ -19,7 +19,7 @@ typedef struct {
 
 } tcp_server;
 
-server_status_e bind_tcp_port(tcp_server *server, int port);
+server_status_e bind_tcp_port(tcp_server *server, const char *host, int port);
 int accept_client(int server_fd);
 
 #endif // !TCP_H

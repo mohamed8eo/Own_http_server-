@@ -1,13 +1,14 @@
 #include "../../include/server/tcp.h"
 #include "../../include/utils/log.h"
 
+#include <arpa/inet.h>
 #include <asm-generic/socket.h>
 #include <netinet/in.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
-server_status_e bind_tcp_port(tcp_server *server, int port) {
+server_status_e bind_tcp_port(tcp_server *server, const char *host, int port) {
   memset(server, 0, sizeof(*server));
 
   server->socket_fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -18,6 +19,12 @@ server_status_e bind_tcp_port(tcp_server *server, int port) {
 
   server->addr.sin_family = AF_INET;
   server->addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  if (host && *host &&
+      inet_pton(AF_INET, host, &server->addr.sin_addr) != 1) {
+    debug_log("Invalid bind host");
+    close(server->socket_fd);
+    return SERVER_BIND_ERROR;
+  }
   server->addr.sin_port = htons(port);
 
   int reuse = 1;
